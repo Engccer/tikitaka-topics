@@ -82,7 +82,7 @@ def main() -> None:
     )
     print(f"{len(topics)} topics -> {out.name}")
 
-    names = ["tick", "win", "reveal", "done", "whistle"]
+    names = ["tick", "win", "reveal", "done", "start", "clock", "cuckoo"]
     sfx = {}
     for n in names:
         data = (HERE / "sfx" / f"{n}.mp3").read_bytes()

@@ -245,11 +245,12 @@ canvas#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events
     if (ctx.state === "suspended") ctx.resume();
     return ctx;
   }
-  function play(name, vol) {
-    var a = audio(); if (!a || !buffers[name]) return;
+  function play(name, vol, delay) {
+    var a = audio(); if (!a || !buffers[name]) return null;
     var src = a.createBufferSource(), g = a.createGain();
     src.buffer = buffers[name]; g.gain.value = vol || 0.8;
-    src.connect(g); g.connect(a.destination); src.start();
+    src.connect(g); g.connect(a.destination); src.start(a.currentTime + (delay || 0));
+    return src;
   }
   // 첫 키·클릭 때 미리 디코딩해 첫 효과음이 빠지지 않게 한다
   ["pointerdown", "keydown"].forEach(function (ev) {
@@ -260,8 +261,12 @@ canvas#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events
     win: function () { play("win"); },
     reveal: function () { play("reveal", 0.7); },
     done: function () { play("done"); },
-    whistle: function () { play("whistle", 0.7); }
+    cuckoo: function () { play("cuckoo", 0.8); }
   };
+  // 타이머 시작: 시작음 뒤 5초 동안 초침 소리, 그다음은 조용히
+  var clockSrc = null;
+  function stopClock() { if (clockSrc) { try { clockSrc.stop(); } catch (e) {} clockSrc = null; } }
+  function timerStartSound() { stopClock(); play("start", 0.7); clockSrc = play("clock", 0.7, 0.5); }
 
   // 색종이 효과 (시각 전용)
   var fx = $("fx"), fctx = fx.getContext("2d"), parts = [], raf = 0;
@@ -452,18 +457,18 @@ canvas#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events
     $("timer").classList.toggle("ending", left > 0 && left <= 60);
     $("timer").classList.toggle("over", left === 0);
   }
-  function stopTimer() { clearInterval(tid); tid = 0; $("tStart").textContent = left === 0 ? "다시 시작" : "타이머 시작"; }
+  function stopTimer() { stopClock(); clearInterval(tid); tid = 0; $("tStart").textContent = left === 0 ? "다시 시작" : "타이머 시작"; }
   function resetTimer() { stopTimer(); left = minutes * 60; render(); $("tStart").textContent = "타이머 시작"; }
   $("tStart").addEventListener("click", function () {
     if (tid) { stopTimer(); $("tStart").textContent = "계속"; announce("타이머 멈춤, " + $("clock").textContent + " 남음"); return; }
     if (left === 0) left = minutes * 60;
-    render(); sfx.tick();
+    render(); timerStartSound();
     $("tStart").textContent = "일시정지";
     announce("타이머 시작, " + $("clock").textContent);
     tid = setInterval(function () {
       left--; render();
-      if (left === 60) { announce("1분 남았습니다."); sfx.tick(); }
-      if (left === 0) { stopTimer(); sfx.whistle(); announce("시간이 끝났습니다."); }
+      if (left === 60) announce("1분 남았습니다.");
+      if (left === 0) { stopTimer(); sfx.cuckoo(); announce("시간이 끝났습니다."); }
     }, 1000);
   });
   document.querySelectorAll("[data-min]").forEach(function (b) {
