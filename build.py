@@ -67,7 +67,8 @@ def parse(path: Path) -> dict:
 
 
 def main() -> None:
-    files = sorted(SRC.glob("*.txt"))
+    # 두 자리 번호로 시작하는 txt만 주제 파일로 보고, 그중 형식이 틀리면 멈춘다
+    files = sorted(p for p in SRC.glob("*.txt") if re.match(r"\d{2}", p.name))
     topics = [parse(p) for p in files]
     nums = [t["num"] for t in topics]
     if len(nums) != len(set(nums)):
