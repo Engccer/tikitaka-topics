@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiki-Taka Topic Picker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --table: #0d4f3c;
+  --table-dark: #083528;
+  --line: #e8f5ef;
+  --ball: #ff8a1f;
+  --gold: #ffd166;
+  --ink: #f4fbf7;
+  --muted: #b9d8cb;
+  --card: #fdfcf7;
+  --card-ink: #1b2a24;
+  --focus: #ffd166;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  min-height: 100vh;
+  background:
+    linear-gradient(90deg, transparent calc(50% - 2px), rgba(232,245,239,.12) calc(50% - 2px), rgba(232,245,239,.12) calc(50% + 2px), transparent calc(50% + 2px)),
+    radial-gradient(ellipse at top, #12694f 0%, var(--table) 55%, var(--table-dark) 100%);
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: "Noto Sans KR", system-ui, sans-serif;
+  font-size: clamp(16px, 1.15vw + 8px, 24px);
+  line-height: 1.5;
+}
+main { overflow-x: clip; max-width: 1400px; margin: 0 auto; padding: 16px clamp(16px, 3vw, 40px) 48px; }
+:focus-visible { outline: 4px solid var(--focus); outline-offset: 4px; border-radius: 12px; }
+.sheet :focus-visible { outline-color: #1d3557; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+button, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+/* 머리 */
+header { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; margin-bottom: 20px; }
+h1 { font-family: "Fredoka", "Noto Sans KR", sans-serif; font-size: clamp(32px, 4vw, 64px); line-height: 1.1; margin: 0; letter-spacing: .5px; }
+h1 .sub { display: block; font-family: "Noto Sans KR", sans-serif; font-size: .38em; font-weight: 700; color: var(--muted); letter-spacing: 0; margin-top: 6px; }
+.rally { position: relative; width: 180px; height: 56px; flex: none; }
+.rally .paddle { position: absolute; top: 8px; width: 12px; height: 40px; border-radius: 6px; background: #e63946; }
+.rally .paddle.r { right: 0; background: #457b9d; }
+.rally .ball { position: absolute; top: 20px; left: 16px; width: 16px; height: 16px; border-radius: 50%; background: var(--ball); box-shadow: 0 0 12px var(--ball); animation: rally 1.2s ease-in-out infinite alternate; }
+@keyframes rally { 0% { transform: translate(0, 0); } 50% { transform: translate(66px, -18px); } 100% { transform: translate(132px, 0); } }
+
+.toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-left: auto; }
+.toolbar label { font-weight: 700; }
+select { min-height: 48px; padding: 6px 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--table-dark); }
+.btn { min-height: 48px; min-width: 48px; padding: 8px 18px; border-radius: 999px; border: 2px solid var(--line); background: transparent; font-weight: 700; }
+.btn:hover { background: rgba(255,255,255,.1); }
+.btn.primary { background: var(--ball); border-color: var(--ball); color: #2a1300; }
+.btn.primary:hover { background: #ffa04d; }
+.btn[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #2a1f00; }
+.btn kbd { font: inherit; font-size: .8em; opacity: .8; }
+
+.progress { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 4px 0 20px; }
+.progress p { margin: 0; font-weight: 700; font-size: 1.1em; }
+.bar { flex: 1 1 240px; height: 14px; border-radius: 7px; background: rgba(0,0,0,.3); overflow: hidden; }
+.bar span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--ball), var(--gold)); transition: width .5s; }
+
+/* 카드 */
+.grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; }
+.card {
+  position: relative; width: 100%; height: 100%; min-height: 168px; text-align: left;
+  display: flex; flex-direction: column; gap: 8px; padding: 18px 18px 20px;
+  border: 0; border-radius: 18px; background: var(--card); color: var(--card-ink);
+  box-shadow: 0 6px 0 rgba(0,0,0,.25), 0 10px 24px rgba(0,0,0,.25);
+  border-top: 10px solid var(--cat, #888);
+  transition: transform .15s, box-shadow .15s, opacity .3s;
+}
+.card:hover, .card:focus-visible { transform: translateY(-4px) rotate(-.6deg); box-shadow: 0 10px 0 rgba(0,0,0,.25), 0 16px 30px rgba(0,0,0,.35); }
+.card .num { font-family: "Fredoka", sans-serif; font-size: 1.6em; font-weight: 700; line-height: 1; color: var(--cat, #888); }
+.card .cat { display: inline-block; align-self: flex-start; padding: 2px 10px; border-radius: 999px; background: var(--cat, #888); color: #fff; font-size: .78em; font-weight: 700; }
+.card .ttl { font-family: "Fredoka", "Noto Sans KR", sans-serif; font-weight: 700; font-size: 1.25em; line-height: 1.2; }
+.card .stamp { display: none; }
+.card.done { opacity: .55; }
+.card.done .stamp {
+  display: block; position: absolute; right: 12px; bottom: 12px; padding: 2px 12px;
+  border: 3px solid #c1121f; border-radius: 8px; color: #c1121f; font-weight: 900; transform: rotate(-12deg);
+}
+.card.hot { transform: scale(1.07) rotate(-1deg); box-shadow: 0 0 0 6px var(--ball), 0 0 40px var(--ball); opacity: 1; }
+.card.win { animation: win .6s ease-in-out 2; }
+@keyframes win { 50% { transform: scale(1.15) rotate(2deg); box-shadow: 0 0 0 8px var(--gold), 0 0 60px var(--gold); } }
+
+.hint { margin-top: 24px; color: var(--muted); font-size: .85em; }
+
+/* 주제 화면 */
+.topic[hidden], .picker[hidden] { display: none; }
+.topic { animation: pop .45s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes pop { from { opacity: 0; transform: scale(.85) rotateX(40deg); } to { opacity: 1; transform: none; } }
+.topic-top { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
+.topic-top .label { font-weight: 700; color: var(--gold); letter-spacing: 1px; }
+.topic-top .actions { margin-left: auto; display: flex; flex-wrap: wrap; gap: 10px; }
+.sheet { background: var(--card); color: var(--card-ink); border-radius: 24px; border-top: 14px solid var(--cat, #888); padding: clamp(20px, 3vw, 44px); box-shadow: 0 10px 40px rgba(0,0,0,.4); }
+.sheet h2 { font-family: "Fredoka", "Noto Sans KR", sans-serif; font-size: clamp(32px, 3.6vw, 60px); line-height: 1.1; margin: 0 0 16px; }
+.sheet .meta { margin: 0 0 8px; font-weight: 700; color: var(--cat, #555); }
+.btn.listen { margin: 0 0 16px; border-color: #1d3557; color: #1d3557; }
+.btn.listen:hover { background: #e8eef7; }
+.btn.listen.playing { background: #1d3557; color: #fff; }
+.sheet .para { font-size: 1.3em; line-height: 1.7; margin: 0 0 24px; }
+.cols { display: grid; grid-template-columns: 1fr 1.6fr; gap: 24px; }
+.cols > div { background: #f1efe4; border-radius: 16px; padding: 16px 22px; }
+.sheet h3 { font-family: "Fredoka", "Noto Sans KR", sans-serif; margin: 0 0 8px; font-size: 1.2em; color: #0d4f3c; }
+.sheet ul, .sheet ol { margin: 0; padding-left: 1.3em; }
+.sheet li { margin: 4px 0; font-size: 1.1em; }
+.mission { margin: 20px 0 0; padding: 14px 20px; border-radius: 16px; background: #fff3e0; border: 3px dashed var(--ball); font-weight: 700; font-size: 1.1em; }
+
+.timer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 20px; }
+.timer .clock { margin: 0; font-family: "Fredoka", sans-serif; font-size: 2.2em; font-weight: 700; min-width: 4ch; font-variant-numeric: tabular-nums; }
+.timer.ending .clock { color: var(--ball); }
+.timer.over .clock { color: #ff6b6b; animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .3; } }
+
+canvas#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+
+@media (max-width: 760px) {
+  .cols { grid-template-columns: 1fr; }
+  .rally { display: none; }
+  .toolbar { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="rally" aria-hidden="true"><div class="paddle"></div><div class="ball"></div><div class="paddle r"></div></div>
+    <h1>Tiki-Taka Topic Picker<span class="sub">오늘의 티키타카 주제를 골라 보세요</span></h1>
+    <div class="toolbar">
+      <label for="cls">반</label>
+      <select id="cls"></select>
+      <button type="button" class="btn" id="sound" aria-pressed="true">효과음</button>
+    </div>
+  </header>
+
+  <div class="picker" id="picker">
+    <div class="progress">
+      <p id="progressText"></p>
+      <div class="bar" aria-hidden="true"><span id="progressBar"></span></div>
+      <button type="button" class="btn primary" id="spin">랜덤 룰렛</button>
+      <button type="button" class="btn" id="reset">완료 기록 지우기</button>
+    </div>
+    <ul class="grid" id="grid"></ul>
+    <p class="hint">화살표로 카드 이동, Enter로 열기, 주제 화면에서 Esc는 목록으로.</p>
+  </div>
+
+  <div class="topic" id="topic" hidden>
+    <div class="topic-top">
+      <span class="label">TODAY'S TIKI-TAKA</span>
+      <div class="actions">
+        <button type="button" class="btn" id="doneBtn" aria-pressed="false">대화 완료</button>
+        <button type="button" class="btn" id="back">주제 목록 <kbd>Esc</kbd></button>
+      </div>
+    </div>
+    <article class="sheet" id="sheet">
+      <p class="meta" id="tMeta"></p>
+      <h2 id="tTitle" tabindex="-1" lang="en"></h2>
+      <button type="button" class="btn listen" id="listen">본문 듣기</button>
+      <p class="para" id="tPara" lang="en"></p>
+      <div class="cols">
+        <div>
+          <h3>Words</h3>
+          <ul id="tWords"></ul>
+        </div>
+        <div>
+          <h3>Talk About It</h3>
+          <ol id="tQs" lang="en"></ol>
+        </div>
+      </div>
+      <p class="mission">Mission: 이 주제로 A와 B가 5번 주고받는 대화(10줄)를 만들고 짝과 연습해 봅시다.</p>
+    </article>
+    <div class="timer" id="timer">
+      <p class="clock" id="clock">10:00</p>
+      <button type="button" class="btn primary" id="tStart">타이머 시작</button>
+      <button type="button" class="btn" data-min="5" aria-pressed="false">5분</button>
+      <button type="button" class="btn" data-min="10" aria-pressed="true">10분</button>
+      <button type="button" class="btn" data-min="15" aria-pressed="false">15분</button>
+    </div>
+  </div>
+
+  <p class="sr-only" id="status" aria-live="polite"></p>
+</main>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script src="topics.js"></script>
+<script src="sfx_data.js"></script>
+<script>
+(function () {
+  "use strict";
+  var CAT_COLORS = {
+    "일상": "#1f7a6f", "농담": "#b5442a", "상상": "#7b3fa0", "한국 문화": "#b3121e",
+    "영미권 문화": "#1d4e89", "동양 문화": "#8a6200", "기타 문화": "#4a7a2e",
+    "현안 이슈": "#b01f1f", "과학·기술": "#005f92", "신체·액티비티": "#a84f00"
+  };
+  var CLASSES = 6;
+  var STORE = "tikitaka_done_v1";
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var grid = $("grid"), cls = $("cls"), status = $("status");
+  var cards = [];
+  var current = null;
+  var spinning = false;
+
+  // 저장소 (실패해도 동작)
+  function load() {
+    try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; }
+  }
+  function save(s) { try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {} }
+  var state = load();
+  if (!state || typeof state !== "object" || Array.isArray(state)) state = {};
+  if (!state.done || typeof state.done !== "object") state.done = {};
+  if (!/^[1-6]$/.test(String(state.cls))) state.cls = "1";
+  function doneListRaw() { var l = state.done[state.cls]; return Array.isArray(l) ? l : []; }
+  function doneList() { return doneListRaw(); }
+  function isDone(n) { return doneList().indexOf(n) !== -1; }
+
+  function announce(msg) {
+    status.textContent = "";
+    requestAnimationFrame(function () { status.textContent = msg; });
+  }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+  // 소리 (ElevenLabs 효과음, sfx_data.js의 base64를 Web Audio 버퍼로 재생)
+  var ctx = null, buffers = {}, soundOn = state.sound !== false;
+  function audio() {
+    if (!soundOn) return null;
+    if (!ctx) {
+      try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
+      Object.keys(window.SFX || {}).forEach(function (name) {
+        var bin = atob(SFX[name].split(",")[1]), bytes = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        ctx.decodeAudioData(bytes.buffer, function (b) { buffers[name] = b; }, function () {});
+      });
+    }
+    if (ctx.state === "suspended") ctx.resume();
+    return ctx;
+  }
+  function play(name, vol) {
+    var a = audio(); if (!a || !buffers[name]) return;
+    var src = a.createBufferSource(), g = a.createGain();
+    src.buffer = buffers[name]; g.gain.value = vol || 0.8;
+    src.connect(g); g.connect(a.destination); src.start();
+  }
+  // 첫 키·클릭 때 미리 디코딩해 첫 효과음이 빠지지 않게 한다
+  ["pointerdown", "keydown"].forEach(function (ev) {
+    document.addEventListener(ev, function () { audio(); }, { once: true, capture: true });
+  });
+  var sfx = {
+    tick: function () { play("tick", 0.6); },
+    win: function () { play("win"); },
+    reveal: function () { play("reveal", 0.7); },
+    done: function () { play("done"); },
+    whistle: function () { play("whistle", 0.7); }
+  };
+
+  // 색종이 효과 (시각 전용)
+  var fx = $("fx"), fctx = fx.getContext("2d"), parts = [], raf = 0;
+  function burst() {
+    if (reduce) return;
+    fx.width = innerWidth; fx.height = innerHeight;
+    var colors = ["#ff8a1f", "#ffd166", "#06d6a0", "#ef476f", "#118ab2", "#ffffff"];
+    for (var i = 0; i < 140; i++) {
+      parts.push({ x: innerWidth / 2, y: innerHeight / 3, vx: (Math.random() - 0.5) * 18, vy: Math.random() * -16 - 4,
+        s: Math.random() * 8 + 5, c: colors[i % colors.length], r: Math.random() * 6, life: 110 });
+    }
+    if (!raf) raf = requestAnimationFrame(step);
+  }
+  function step() {
+    fctx.clearRect(0, 0, fx.width, fx.height);
+    parts = parts.filter(function (p) { return p.life > 0 && p.y < fx.height + 20; });
+    parts.forEach(function (p) {
+      p.vy += 0.45; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += 0.2; p.life--;
+      fctx.save(); fctx.translate(p.x, p.y); fctx.rotate(p.r); fctx.fillStyle = p.c;
+      fctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); fctx.restore();
+    });
+    raf = parts.length ? requestAnimationFrame(step) : 0;
+    if (!raf) fctx.clearRect(0, 0, fx.width, fx.height);
+  }
+
+  // 반 선택
+  for (var c = 1; c <= CLASSES; c++) {
+    var opt = document.createElement("option");
+    opt.value = String(c); opt.textContent = "3학년 " + c + "반";
+    cls.appendChild(opt);
+  }
+  cls.value = state.cls;
+  cls.addEventListener("change", function () {
+    state.cls = cls.value; save(state); refresh();
+    announce(cls.value + "반 기록, " + progressMsg());
+  });
+
+  // 카드 만들기
+  TOPICS.forEach(function (t) {
+    var li = document.createElement("li");
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "card";
+    b.style.setProperty("--cat", CAT_COLORS[t.category] || "#888");
+    // 시각 줄마다 쉼표를 숨겨 넣어 이름이 "01, 일상, After the Exam"으로 읽히게 한다
+    b.innerHTML = '<span class="num"></span><span class="sr-only">, </span><span class="cat"></span>' +
+      '<span class="sr-only">, </span><span class="ttl" lang="en"></span><span class="stamp"></span>';
+    b.querySelector(".num").textContent = pad(t.num);
+    b.querySelector(".cat").textContent = t.category;
+    b.querySelector(".ttl").textContent = t.title;
+    b.addEventListener("click", function () { if (!spinning) open(t, b); });
+    li.appendChild(b); grid.appendChild(li);
+    cards.push({ t: t, el: b });
+  });
+
+  function progressMsg() {
+    return "완료 " + doneList().length + " / " + TOPICS.length + " topics";
+  }
+  function refresh() {
+    cards.forEach(function (c) {
+      var d = isDone(c.t.num);
+      c.el.classList.toggle("done", d);
+      c.el.querySelector(".stamp").innerHTML = d ? '<span class="sr-only">, </span>완료' : "";
+    });
+    $("progressText").textContent = state.cls + "반 " + progressMsg();
+    $("progressBar").style.width = (doneList().length / TOPICS.length * 100) + "%";
+  }
+
+  // 화살표 키로 카드 이동
+  grid.addEventListener("keydown", function (e) {
+    var i = cards.findIndex(function (c) { return c.el === document.activeElement; });
+    if (i < 0) return;
+    var cols = Math.max(1, Math.round(grid.clientWidth / cards[0].el.offsetWidth));
+    var map = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols, Home: -i, End: cards.length - 1 - i };
+    if (!(e.key in map)) return;
+    var j = i + map[e.key];
+    if (j < 0 || j >= cards.length) return;
+    e.preventDefault(); cards[j].el.focus();
+  });
+
+  // 주제 열기
+  function open(t, fromEl) {
+    current = { t: t, el: fromEl };
+    var color = CAT_COLORS[t.category] || "#888";
+    $("sheet").style.setProperty("--cat", color);
+    $("tMeta").textContent = "Topic " + pad(t.num) + ", " + t.category;
+    $("tTitle").textContent = t.title;
+    $("tPara").textContent = t.paragraph;
+    var w = $("tWords"); w.innerHTML = "";
+    t.words.forEach(function (p) {
+      var li = document.createElement("li"), en = document.createElement("span");
+      en.lang = "en"; en.textContent = p[0]; li.append(en, ": " + p[1]); w.appendChild(li);
+    });
+    var q = $("tQs"); q.innerHTML = "";
+    t.questions.forEach(function (s) {
+      var li = document.createElement("li"); li.textContent = s; q.appendChild(li);
+    });
+    setDoneBtn();
+    resetTimer(); stopListen();
+    $("picker").hidden = true; $("topic").hidden = false;
+    window.scrollTo(0, 0);
+    sfx.reveal(); burst();
+    $("tTitle").focus();
+  }
+  function close() {
+    stopTimer(); stopListen();
+    $("topic").hidden = true; $("picker").hidden = false;
+    refresh();
+    if (current) current.el.focus();
+  }
+  $("back").addEventListener("click", close);
+
+  function setDoneBtn() {
+    var d = isDone(current.t.num);
+    $("doneBtn").setAttribute("aria-pressed", String(d));
+  }
+  $("doneBtn").addEventListener("click", function () {
+    var list = doneList().slice(), n = current.t.num, k = list.indexOf(n);
+    if (k === -1) { list.push(n); sfx.done(); burst(); } else { list.splice(k, 1); }
+    state.done[state.cls] = list; save(state);
+    setDoneBtn(); refresh();
+    announce(k === -1 ? "완료로 표시했습니다. " + progressMsg() : "완료 표시를 취소했습니다.");
+  });
+
+  // 완료 기록 지우기: 두 번 눌러야 지운다
+  var resetArmed = 0;
+  $("reset").addEventListener("click", function () {
+    var b = this;
+    if (!resetArmed) {
+      b.textContent = "한 번 더 누르면 " + state.cls + "반 기록 삭제";
+      announce("4초 안에 한 번 더 누르면 " + state.cls + "반 완료 기록을 지웁니다.");
+      resetArmed = setTimeout(function () { resetArmed = 0; b.textContent = "완료 기록 지우기"; announce("기록 지우기를 취소했습니다."); }, 4000);
+      return;
+    }
+    clearTimeout(resetArmed); resetArmed = 0;
+    state.done[state.cls] = []; save(state); refresh();
+    b.textContent = "완료 기록 지우기";
+    announce(state.cls + "반 완료 기록을 지웠습니다.");
+  });
+
+  // 랜덤 룰렛
+  function spin() {
+    if (spinning || $("picker").hidden) return;
+    var pool = cards.filter(function (c) { return !isDone(c.t.num); });
+    if (!pool.length) pool = cards.slice();
+    var target = pool[Math.floor(Math.random() * pool.length)];
+    spinning = true;
+    announce("룰렛이 돌아갑니다.");
+    var steps = reduce ? 1 : 22 + Math.floor(Math.random() * 8);
+    var idx = Math.floor(Math.random() * pool.length), n = 0, prev = null;
+    (function hop() {
+      if (prev) prev.el.classList.remove("hot");
+      var c = n >= steps - 1 ? target : pool[idx++ % pool.length];
+      c.el.classList.add("hot"); prev = c; sfx.tick(); n++;
+      if (c !== target || n < steps) {
+        setTimeout(hop, 50 + Math.pow(n / steps, 3) * 380);
+        return;
+      }
+      c.el.classList.remove("hot"); c.el.classList.add("win"); sfx.win();
+      c.el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+      setTimeout(function () {
+        c.el.classList.remove("win"); spinning = false; open(c.t, c.el);
+      }, reduce ? 200 : 1300);
+    })();
+  }
+  $("spin").addEventListener("click", spin);
+
+  // 본문 듣기 (Gemini TTS, audio/topic_NN.mp3)
+  var voice = new Audio(), listenBtn = $("listen");
+  voice.preload = "none";
+  function stopListen() {
+    voice.pause(); listenBtn.classList.remove("playing"); listenBtn.textContent = "본문 듣기";
+  }
+  listenBtn.addEventListener("click", function () {
+    if (!voice.paused) { stopListen(); return; }
+    var src = "audio/topic_" + pad(current.t.num) + ".mp3";
+    if (voice.getAttribute("src") !== src) voice.src = src; else voice.currentTime = 0;
+    listenBtn.classList.add("playing"); listenBtn.textContent = "듣기 멈춤";
+    var p = voice.play();
+    if (p && p.catch) p.catch(function () { stopListen(); });
+  });
+  voice.addEventListener("ended", stopListen);
+  voice.addEventListener("error", function () { stopListen(); announce("음성 파일을 찾지 못했습니다."); });
+
+  // 타이머
+  var minutes = 10, left = 600, tid = 0;
+  function render() {
+    $("clock").textContent = Math.floor(left / 60) + ":" + pad(left % 60);
+    $("timer").classList.toggle("ending", left > 0 && left <= 60);
+    $("timer").classList.toggle("over", left === 0);
+  }
+  function stopTimer() { clearInterval(tid); tid = 0; $("tStart").textContent = left === 0 ? "다시 시작" : "타이머 시작"; }
+  function resetTimer() { stopTimer(); left = minutes * 60; render(); $("tStart").textContent = "타이머 시작"; }
+  $("tStart").addEventListener("click", function () {
+    if (tid) { stopTimer(); $("tStart").textContent = "계속"; announce("타이머 멈춤, " + $("clock").textContent + " 남음"); return; }
+    if (left === 0) left = minutes * 60;
+    render(); sfx.tick();
+    $("tStart").textContent = "일시정지";
+    announce("타이머 시작, " + $("clock").textContent);
+    tid = setInterval(function () {
+      left--; render();
+      if (left === 60) { announce("1분 남았습니다."); sfx.tick(); }
+      if (left === 0) { stopTimer(); sfx.whistle(); announce("시간이 끝났습니다."); }
+    }, 1000);
+  });
+  document.querySelectorAll("[data-min]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      minutes = +b.dataset.min;
+      document.querySelectorAll("[data-min]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      resetTimer();
+      announce(minutes + "분으로 맞췄습니다.");
+    });
+  });
+
+  // 소리
+  function setSound() { $("sound").setAttribute("aria-pressed", String(soundOn)); }
+  function toggleSound() { soundOn = !soundOn; state.sound = soundOn; save(state); setSound(); if (soundOn) sfx.tick(); announce(soundOn ? "효과음 켬" : "효과음 끔"); }
+  $("sound").addEventListener("click", toggleSound);
+
+  // 단축키
+  document.addEventListener("keydown", function (e) {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.target.tagName === "SELECT") return;
+    if (e.key === "Escape" && !$("topic").hidden) { e.preventDefault(); close(); }
+  });
+
+  setSound(); refresh();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+desktop.ini
+__pycache__/
+*.wav
+_tts*
+_stt_results.json
+stt_verify.py
