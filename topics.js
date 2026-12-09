@@ -38,35 +38,6 @@ var TOPICS = [
   ]
  },
  {
-  "num": 5,
-  "category": "현안 이슈",
-  "title": "Phones in the Classroom",
-  "paragraph": "Since March 2026, a new law in Korea has limited the use of smartphones during class. Students can use their phones only for special reasons, such as learning activities or emergencies. Some people say this is a good rule. Without phones, students can focus on lessons and talk with their friends more during breaks. Others think phones are useful tools for learning, for example, for searching for information or using English apps. Some students also say they feel nervous without their phones. What do you think? Should our phones stay in our bags or in our hands?",
-  "words": [
-   [
-    "limit",
-    "제한하다"
-   ],
-   [
-    "emergency",
-    "비상 상황"
-   ],
-   [
-    "focus on",
-    "~에 집중하다"
-   ],
-   [
-    "nervous",
-    "불안한, 초조한"
-   ]
-  ],
-  "questions": [
-   "How many hours a day do you use your phone?",
-   "Do you feel nervous without your phone?",
-   "Is the new rule a good idea?"
-  ]
- },
- {
   "num": 7,
   "category": "신체·액티비티",
   "title": "Running Crews",
@@ -126,39 +97,6 @@ var TOPICS = [
    "Which social media apps do you use?",
    "Is social media good or bad for teenagers?",
    "Should Korea ban social media for students under 16?"
-  ]
- },
- {
-  "num": 10,
-  "category": "과학·기술",
-  "title": "AI Homework Helper",
-  "paragraph": "Today, many students use AI chatbots to study. AI can explain math problems, check English grammar, and even write a whole essay in a few seconds. This is very helpful when you don't understand something. However, some teachers worry that students will stop thinking for themselves. If AI writes your homework, did you really learn anything? Also, AI sometimes gives wrong answers with great confidence. So many people say we should use AI like a good tutor, not like a machine that does our work for us. How do you use AI for school?",
-  "words": [
-   [
-    "explain",
-    "설명하다"
-   ],
-   [
-    "essay",
-    "에세이, 글"
-   ],
-   [
-    "for themselves",
-    "스스로"
-   ],
-   [
-    "confidence",
-    "자신감"
-   ],
-   [
-    "tutor",
-    "개인 교사"
-   ]
-  ],
-  "questions": [
-   "Have you ever used AI for homework?",
-   "When is AI helpful, and when is it not?",
-   "Should students be allowed to use AI for homework?"
   ]
  },
  {
