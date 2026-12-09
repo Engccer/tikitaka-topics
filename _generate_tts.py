@@ -3,16 +3,15 @@
 이미 있는 mp3는 건너뛴다(주제를 고쳤으면 해당 wav·mp3를 지우고 다시 실행).
 실행: python build.py && python _generate_tts.py
 """
+import base64
 import json
 import os
 import subprocess
 import sys
 import time
-import wave
 from pathlib import Path
 
 from google import genai
-from google.genai import types
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 sys.stderr.reconfigure(encoding="utf-8", errors="replace")
@@ -27,7 +26,7 @@ topics = json.loads(js[js.index("["): js.rindex("]") + 1])
 script = {f"topic_{t['num']:02d}": t["paragraph"] for t in topics}
 (HERE / "_tts_script.json").write_text(json.dumps(script, ensure_ascii=False, indent=2), encoding="utf-8")
 
-client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+client = genai.Client(api_key=os.environ["GEMINI_API_KEY"], http_options={"api_version": "v1beta"})
 AUDIO.mkdir(exist_ok=True)
 log = open(HERE / "_tts.log", "a", encoding="utf-8")
 failed = []
@@ -38,21 +37,14 @@ for key, text in script.items():
     wav = AUDIO / f"{key}.wav"
     for attempt in range(1, TRIES + 1):
         try:
-            r = client.models.generate_content(
+            r = client.interactions.create(
                 model=MODEL,
-                contents=text,  # 지시문을 붙이면 지시문까지 읽어 버린다
-                config=types.GenerateContentConfig(
-                    response_modalities=["AUDIO"],
-                    speech_config=types.SpeechConfig(voice_config=types.VoiceConfig(
-                        prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name="Kore"))),
-                ),
+                input=[{"type": "user_input", "content": [{"type": "text", "text": text}]}],
+                response_format={"type": "audio"},
+                generation_config={"speech_config": [{"voice": "Kore"}]},
             )
-            data = r.candidates[0].content.parts[0].inline_data.data
-            with wave.open(str(wav), "wb") as wf:
-                wf.setnchannels(1)
-                wf.setsampwidth(2)
-                wf.setframerate(24000)
-                wf.writeframes(data)
+            data = base64.b64decode(r.output_audio.data)  # 완성된 WAV 파일
+            wav.write_bytes(data)
             subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(wav),
                             "-ac", "1", "-b:a", "64k", str(mp3)], check=True)
             print(f"OK    {key} ({len(data)} bytes)", file=log, flush=True)

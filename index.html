@@ -221,7 +221,8 @@ canvas#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events
   if (!state.done || typeof state.done !== "object") state.done = {};
   if (!/^[1-6]$/.test(String(state.cls))) state.cls = "1";
   function doneListRaw() { var l = state.done[state.cls]; return Array.isArray(l) ? l : []; }
-  function doneList() { return doneListRaw(); }
+  // 목록에서 빠진 지난 주제의 기록은 남겨 두되 세지 않는다
+  function doneList() { return doneListRaw().filter(function (n) { return TOPICS.some(function (t) { return t.num === n; }); }); }
   function isDone(n) { return doneList().indexOf(n) !== -1; }
 
   function announce(msg) {
@@ -383,7 +384,7 @@ canvas#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events
     $("doneBtn").setAttribute("aria-pressed", String(d));
   }
   $("doneBtn").addEventListener("click", function () {
-    var list = doneList().slice(), n = current.t.num, k = list.indexOf(n);
+    var list = doneListRaw().slice(), n = current.t.num, k = list.indexOf(n);
     if (k === -1) { list.push(n); sfx.done(); burst(); } else { list.splice(k, 1); }
     state.done[state.cls] = list; save(state);
     setDoneBtn(); refresh();
